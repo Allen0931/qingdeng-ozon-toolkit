@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>青灯核价计算器</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#eef1f7;
+    --card:#ffffff;
+    --ink:#14213d;
+    --sub:#5b6b8c;
+    --line:#d9e0ee;
+    --navy:#0b1e4b;
+    --navy2:#12306e;
+    --accent:#ff6a00;
+    --accent-ink:#ffffff;
+    --good:#0a7d42;
+    --good-bg:#e2f5ea;
+    --bad:#c22727;
+    --bad-bg:#fde8e8;
+    --input-bg:#f6f8fc;
+    --shadow:0 6px 24px rgba(11,30,75,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#081331;
+      --card:#10204a;
+      --ink:#eef2fb;
+      --sub:#a7b6d9;
+      --line:#24386b;
+      --navy:#0b1e4b;
+      --navy2:#16357a;
+      --input-bg:#0b1a3f;
+      --good:#4ade80;
+      --good-bg:#0d3524;
+      --bad:#ff8a8a;
+      --bad-bg:#3d1414;
+      --shadow:0 6px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    padding:16px 14px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .wrap{max-width:640px;margin:0 auto}
+  .intro{font-size:15px;line-height:1.6;color:var(--sub);margin:2px 2px 14px}
+  .intro b{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px 16px;margin-bottom:14px}
+  .card h2{font-size:17px;margin:0 0 4px}
+  .card .hint{font-size:13px;color:var(--sub);margin:0 0 14px;line-height:1.5}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:15px;font-weight:600;margin-bottom:7px}
+  .field label .unit{color:var(--sub);font-weight:400;font-size:13px}
+  .field input{
+    width:100%;height:58px;font-size:24px;font-weight:700;color:var(--ink);
+    background:var(--input-bg);border:2px solid var(--line);border-radius:14px;
+    padding:0 14px;outline:none;font-variant-numeric:tabular-nums;
+  }
+  .field input:focus{border-color:var(--accent)}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .row3 .field input{font-size:20px;height:54px;padding:0 10px;text-align:center}
+  .row3 .field label{text-align:center;font-size:14px}
+  .optional{color:var(--sub);font-weight:400;font-size:13px}
+  button.calc{
+    width:100%;height:60px;border:0;border-radius:16px;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:21px;font-weight:800;letter-spacing:2px;
+    box-shadow:0 8px 20px rgba(255,106,0,.35);
+  }
+  button.calc:active{transform:translateY(1px)}
+  .error{display:none;background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.55;margin-top:14px}
+  .result{background:linear-gradient(150deg,var(--navy2),var(--navy));color:#fff;border:0}
+  .result .tier-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;color:#c9d7f5}
+  .tier-badge{background:var(--accent);color:#fff;font-weight:800;font-size:16px;border-radius:999px;padding:4px 14px}
+  .net-label{font-size:14px;color:#c9d7f5;margin-top:18px}
+  .net-num{font-size:52px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .net-num.neg{color:#ff9d9d}
+  .margin-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:18px}
+  .pass{font-weight:800;border-radius:999px;padding:5px 16px;font-size:16px}
+  .pass.yes{background:var(--good-bg);color:var(--good)}
+  .pass.no{background:var(--bad-bg);color:var(--bad)}
+  .key-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .key{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 14px}
+  .key .k{font-size:13px;color:#c9d7f5}
+  .key .v{font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+  .items{margin-top:6px}
+  .item{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px dashed var(--line);font-size:16px}
+  .item:last-child{border-bottom:0}
+  .item .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .item.total{border-top:2px solid var(--line);border-bottom:0;font-size:18px;font-weight:800;padding-top:14px}
+  .foot{font-size:13.5px;line-height:1.7;color:var(--sub);padding:4px 6px 0}
+  .foot .tie{color:var(--ink);font-weight:600}
+  @media (min-width:720px){
+    body{padding-top:28px}
+    .net-num{font-size:60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="intro">填 <b>售价、采购成本、包装后重量</b> 三个数，点「计算」，净利润、利润率、保本价一次算清。已预填一个算例，改成你的数字即可。</p>
+
+  <section class="card">
+    <h2>填数字</h2>
+    <p class="hint">重量请用包装好之后的实测重量，估重最容易算亏。</p>
+
+    <div class="field">
+      <label for="price">售价 <span class="unit">¥（你打算卖多少钱）</span></label>
+      <input id="price" type="number" inputmode="decimal" min="0" step="any" value="475">
+    </div>
+    <div class="field">
+      <label for="cost">采购成本 <span class="unit">¥（含国内运费）</span></label>
+      <input id="cost" type="number" inputmode="decimal" min="0" step="any" value="72">
+    </div>
+    <div class="field">
+      <label for="weight">包装后实重 <span class="unit">克（g）</span></label>
+      <input id="weight" type="number" inputmode="decimal" min="0" step="any" value="1200">
+    </div>
+
+    <div class="field">
+      <label>包装尺寸 <span class="optional">cm（可选，只有 Big / Premium Big 两档计抛才用得上）</span></label>
+      <div class="row3">
+        <div class="field" style="margin:0">
+          <label for="len">长</label>
+          <input id="len" type="number" inputmode="decimal" min="0" step="any" placeholder="—">
+        </div>
+        <div class="field" style="margin:0">
+          <label for="wid">宽</label>
+          <input id="wid" type="number" inputmode="decimal" min="0" step="any" placeholder="—">
+        </div>
+        <div class="field" style="margin:0">
+          <label for="hei">高</label>
+          <input id="hei" type="number" inputmode="decimal" min="0" step="any" placeholder="—">
+        </div>
+      </div>
+    </div>
+
+    <div class="row3">
+      <div class="field">
+        <label for="commission">佣金率 %</label>
+        <input id="commission" type="number" inputmode="decimal" min="0" step="any" value="20">
+      </div>
+      <div class="field">
+        <label for="ad">广告预留 %</label>
+        <input id="ad" type="number" inputmode="decimal" min="0" step="any" value="2">
+      </div>
+      <div class="field">
+        <label for="rate">汇率 ₽/¥</label>
+        <input id="rate" type="number" inputmode="decimal" min="0" step="any" value="12.58">
+      </div>
+    </div>
+    <p class="hint" style="margin:-4px 0 14px">佣金率默认 19%，按你类目在后台显示的改；算例里是 20%。广告预留只是测算时先留一笔，不是真开广告的费率。</p>
+
+    <button class="calc" id="calcBtn" type="button">计 算</button>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card result" id="resultCard">
+    <div class="tier-line">
+      <span>OGL 档位</span>
+      <span class="tier-badge" id="tierName">—</span>
+      <span id="tierNote"></span>
+    </div>
+    <div class="tier-line" id="weightLine" style="margin-top:10px"></div>
+
+    <div class="net-label">净利润（每单）</div>
+    <div class="net-num" id="netNum">—</div>
+    <div class="margin-line">
+      <span>利润率 <b id="marginNum">—</b></span>
+      <span class="pass" id="passBadge">—</span>
+    </div>
+
+    <div class="key-grid">
+      <div class="key"><div class="k">OGL 运费</div><div class="v" id="shipFee">—</div></div>
+      <div class="key"><div class="k">货值（约）</div><div class="v" id="valueRub">—</div></div>
+      <div class="key"><div class="k">保本价（不亏的最低售价）</div><div class="v" id="breakeven">—</div></div>
+      <div class="key"><div class="k">利润率 30% 所需售价</div><div class="v" id="target30">—</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>每一笔扣在哪里</h2>
+    <p class="hint">从售价里逐项扣，扣完剩下的就是净利润。</p>
+    <div class="items" id="items"></div>
+  </section>
+
+  <p class="foot">
+    注：费率随时可能调整，以卖家后台当期显示为准；重量请用包装后实测。<br>
+    <span class="tie">嘉兴 OGL 总仓代贴单</span>，需要的私信。
+  </p>
+</div>
+
+<script>
+"use strict";
+// 与 qingdeng-ozon-toolkit/profit_calc.py 完全一致的口径
+// OGL 六档：[档名, 实重下限g, 实重上限g, 货值下限₽, 货值上限₽, 固定费¥, 每克单价¥, 是否计抛]
+var TIERS = [
+  ["Extra Small",   1,    500,      1,   1500,  2.90, 0.0247, false],
+  ["Budget",        501,  35000,    1,   1500, 22.25, 0.0164, false],
+  ["Small",         1,    2000,     1501, 7000, 15.48, 0.0242, false],
+  ["Big",           2001, 35000,    1501, 7000, 34.82, 0.0164, true],
+  ["Premium Small", 1,    5000,     7001, 250000, 21.28, 0.0242, false],
+  ["Premium Big",   5001, 35000,    7001, 250000, 59.97, 0.0222, true]
+];
+var VOLUMETRIC_DIVISOR = 12000; // 体积重(kg) = 长×宽×高(cm) ÷ 12000
+
+function pickTier(weightG, valueRub) {
+  for (var i = 0; i < TIERS.length; i++) {
+    var t = TIERS[i];
+    if (t[1] <= weightG && weightG <= t[2] && t[3] <= valueRub && valueRub <= t[4]) return t;
+  }
+  return null;
+}
+
+function freight(tier, weightG, sizeCm) {
+  var fixed = tier[5], perGram = tier[6], volumetric = tier[7];
+  var volG = null, billableG = weightG;
+  if (volumetric && sizeCm) {
+    volG = sizeCm[0] * sizeCm[1] * sizeCm[2] / VOLUMETRIC_DIVISOR * 1000;
+    billableG = Math.max(weightG, volG);
+  }
+  return { billableG: billableG, shipFee: fixed + perGram * billableG, volG: volG };
+}
+
+function platformFee(priceCny, rate) {
+  var feeRub = priceCny * rate * 0.02;
+  feeRub = Math.min(Math.max(feeRub, 15), 200);
+  return feeRub / rate;
+}
+
+function calculate(price, cost, weightG, sizeCm, commissionPct, adPct, rate) {
+  var valueRub = price * rate;
+  var tier = pickTier(weightG, valueRub);
+  if (!tier) return null;
+  var f = freight(tier, weightG, sizeCm);
+  function fmtPct(x) { return (Math.round(x * 100) / 100).toString(); }
+  var items = [
+    ["增值税 22%（售价 × 22/122）", price * 22 / 122],
+    ["佣金 " + fmtPct(commissionPct) + "%", price * commissionPct / 100],
+    ["广告预留 " + fmtPct(adPct) + "%", price * adPct / 100],
+    ["其他 1%", price * 0.01],
+    ["物流平台费 2%（15–200₽ 封底封顶）", platformFee(price, rate)],
+    ["国际运输组织费 0.33%", price * 0.0033],
+    ["合同费", 1.0],
+    ["贴单费", 1.5],
+    ["采购成本", cost],
+    ["OGL 运费", f.shipFee]
+  ];
+  var sum = 0;
+  for (var i = 0; i < items.length; i++) sum += items[i][1];
+  var net = price - sum;
+  return {
+    tier: tier[0], volumetric: tier[7], valueRub: valueRub,
+    billableG: f.billableG, volG: f.volG, shipFee: f.shipFee,
+    items: items, net: net, margin: net / price * 100
+  };
+}
+
+function solvePrice(targetMarginPct, cost, weightG, sizeCm, commissionPct, adPct, rate) {
+  var lo = 1.0, hi = Math.min(20000.0, 249000 / rate);
+  function marginAt(p) {
+    var r = calculate(p, cost, weightG, sizeCm, commissionPct, adPct, rate);
+    return r ? r.margin : -999.0;
+  }
+  if (marginAt(hi) < targetMarginPct) return null;
+  for (var i = 0; i < 60; i++) {
+    var mid = (lo + hi) / 2;
+    if (marginAt(mid) >= targetMarginPct) hi = mid; else lo = mid;
+  }
+  var price = Math.floor(hi) + 1;
+  while (marginAt(price) < targetMarginPct && price < 20000) price += 1;
+  return price;
+}
+
+// ---------- 界面 ----------
+function $(id) { return document.getElementById(id); }
+function num(id) {
+  var v = parseFloat($(id).value);
+  return isNaN(v) ? null : v;
+}
+function money(x) {
+  var s = Math.abs(x).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (x < 0 ? "-¥" : "¥") + s;
+}
+function grams(x) {
+  return Math.round(x).toLocaleString("zh-CN") + "g";
+}
+
+function run(scroll) {
+  var err = $("error");
+  err.style.display = "none";
+
+  var price = num("price"), cost = num("cost"), weight = num("weight");
+  var commission = num("commission"), ad = num("ad"), rate = num("rate");
+  var len = num("len"), wid = num("wid"), hei = num("hei");
+
+  function fail(msg) {
+    err.textContent = msg;
+    err.style.display = "block";
+  }
+
+  if (price === null || price <= 0) return fail("售价还没填：填你打算卖多少钱（¥）。");
+  if (cost === null || cost < 0) return fail("采购成本还没填：填拿货价加国内运费（¥）。");
+  if (weight === null || weight <= 0) return fail("实重还没填：填包装好之后的重量（克）。");
+  if (commission === null || commission < 0) return fail("佣金率没填对：按后台类目填，比如 19。");
+  if (ad === null || ad < 0) return fail("广告预留没填对：不预留就填 0。");
+  if (rate === null || rate <= 0) return fail("汇率没填对：填 1 元人民币换多少卢布，比如 12.58。");
+
+  var sizeParts = [len, wid, hei];
+  var filled = sizeParts.filter(function (v) { return v !== null && v > 0; }).length;
+  var sizeCm = null;
+  if (filled === 3) sizeCm = sizeParts;
+  else if (filled > 0) return fail("包装尺寸要么长宽高都填，要么都空着。");
+
+  var r = calculate(price, cost, weight, sizeCm, commission, ad, rate);
+  if (!r) {
+    return fail("实重 " + grams(weight) + "、货值约 " + Math.round(price * rate).toLocaleString("zh-CN") +
+      "₽，不在 OGL 六档覆盖范围内（实重上限 35kg，货值上限 250000₽），请核对输入。");
+  }
+
+  $("tierName").textContent = r.tier;
+  $("tierNote").textContent = r.volumetric ? "计抛" : "免计抛，只按实重";
+  if (r.volG !== null) {
+    $("weightLine").textContent = "体积重 " + grams(r.volG) + "，计费重取大者 " + grams(r.billableG);
+  } else if (r.volumetric && !sizeCm) {
+    $("weightLine").textContent = "计费重 " + grams(r.billableG) + "（这一档计抛，填上包装尺寸才算体积重）";
+  } else {
+    $("weightLine").textContent = "计费重 " + grams(r.billableG);
+  }
+
+  var netEl = $("netNum");
+  netEl.textContent = money(r.net);
+  netEl.className = "net-num" + (r.net < 0 ? " neg" : "");
+  $("marginNum").textContent = r.margin.toFixed(1) + "%";
+  var badge = $("passBadge");
+  if (r.margin >= 30) { badge.textContent = "✓ 过 30% 门槛"; badge.className = "pass yes"; }
+  else { badge.textContent = "未过 30% 门槛"; badge.className = "pass no"; }
+
+  $("shipFee").textContent = money(r.shipFee);
+  $("valueRub").textContent = Math.round(r.valueRub).toLocaleString("zh-CN") + "₽";
+
+  var breakeven = solvePrice(0, cost, weight, sizeCm, commission, ad, rate);
+  var target30 = solvePrice(30, cost, weight, sizeCm, commission, ad, rate);
+  $("breakeven").textContent = breakeven ? "约 ¥" + breakeven.toLocaleString("zh-CN") : "算不出";
+  $("target30").textContent = target30 ? "约 ¥" + target30.toLocaleString("zh-CN") : "算不出";
+
+  var html = "";
+  for (var i = 0; i < r.items.length; i++) {
+    html += '<div class="item"><span>' + r.items[i][0] + '</span><span class="amt">-' + money(r.items[i][1]) + "</span></div>";
+  }
+  html += '<div class="item total"><span>净利润</span><span class="amt">' + money(r.net) + "</span></div>";
+  $("items").innerHTML = html;
+
+  if (scroll) $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("calcBtn").addEventListener("click", function () { run(true); });
+["price","cost","weight","len","wid","hei","commission","ad","rate"].forEach(function (id) {
+  $(id).addEventListener("input", function () { run(false); });
+});
+run(false);
+</script>
+</body>
+</html>
